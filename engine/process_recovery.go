@@ -10,17 +10,41 @@ import (
 	"github.com/soulteary/owlcron/types"
 )
 
+type recoveryProcessOperations struct {
+	identity func(int) (string, error)
+	members  func(int) ([]int, error)
+	hasToken func(int, string) (bool, error)
+	group    func(int) (int, error)
+	ownGroup func() int
+	stop     func(int) error
+	now      func() time.Time
+	wait     func(time.Duration)
+}
+
+func stopRecoveredJobProcess(job *types.Job) error {
+	return stopRecoveredProcess(job, recoveryProcessOperations{
+		identity: processIdentity,
+		members:  processGroupMembers,
+		hasToken: processHasRecoveryToken,
+		group:    syscall.Getpgid,
+		ownGroup: syscall.Getpgrp,
+		stop:     func(group int) error { return syscall.Kill(-group, syscall.SIGKILL) },
+		now:      time.Now,
+		wait:     time.Sleep,
+	})
+}
+
 // Recovery never sends a signal using an unverified persisted PID. A kernel
 // start identity protects against reuse; the launch token also finds descendants
 // when their group leader exited, or when exec preceded the PID metadata write.
-func stopRecoveredJobProcess(job *types.Job) error {
+func stopRecoveredProcess(job *types.Job, process recoveryProcessOperations) error {
 	type proof struct {
 		pid      int
 		identity string
 	}
 	groups := make(map[int][]proof)
 	if job.PID > 1 {
-		identity, err := processIdentity(job.PID)
+		identity, err := process.identity(job.PID)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("cannot inspect interrupted process identity")
 		}
@@ -28,7 +52,7 @@ func stopRecoveredJobProcess(job *types.Job) error {
 			return nil
 		}
 		if err == nil && identity == job.ProcessIdentity && identity != "" {
-			group, err := syscall.Getpgid(job.PID)
+			group, err := process.group(job.PID)
 			if err != nil && !errors.Is(err, syscall.ESRCH) {
 				return fmt.Errorf("cannot inspect interrupted process group")
 			}
@@ -45,12 +69,12 @@ func stopRecoveredJobProcess(job *types.Job) error {
 		if group < 2 {
 			group = 0
 		}
-		members, err := processGroupMembers(group)
+		members, err := process.members(group)
 		if err != nil {
 			return fmt.Errorf("cannot enumerate interrupted process group")
 		}
 		for _, pid := range members {
-			identityBefore, err := processIdentity(pid)
+			identityBefore, err := process.identity(pid)
 			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
@@ -60,7 +84,7 @@ func stopRecoveredJobProcess(job *types.Job) error {
 				}
 				return fmt.Errorf("cannot inspect interrupted process identity")
 			}
-			owned, err := processHasRecoveryToken(pid, job.ProcessToken)
+			owned, err := process.hasToken(pid, job.ProcessToken)
 			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
@@ -73,14 +97,14 @@ func stopRecoveredJobProcess(job *types.Job) error {
 			if !owned {
 				continue
 			}
-			pgid, err := syscall.Getpgid(pid)
+			pgid, err := process.group(pid)
 			if errors.Is(err, syscall.ESRCH) {
 				continue
 			}
-			if err != nil || pgid <= 1 || pgid == syscall.Getpgrp() {
+			if err != nil || pgid <= 1 || pgid == process.ownGroup() {
 				return fmt.Errorf("unsafe interrupted process group")
 			}
-			identity, err := processIdentity(pid)
+			identity, err := process.identity(pid)
 			if errors.Is(err, os.ErrNotExist) {
 				continue
 			}
@@ -93,21 +117,21 @@ func stopRecoveredJobProcess(job *types.Job) error {
 			groups[pgid] = append(groups[pgid], proof{pid, identity})
 		}
 	} else if job.PID > 1 && len(groups) == 0 {
-		if _, err := processIdentity(job.PID); err == nil {
+		if _, err := process.identity(job.PID); err == nil {
 			return fmt.Errorf("live legacy process requires manual identity verification")
 		}
 	}
 	for group, proofs := range groups {
-		if group <= 1 || group == syscall.Getpgrp() {
+		if group <= 1 || group == process.ownGroup() {
 			return fmt.Errorf("refusing to signal daemon process group")
 		}
 		// Recheck the same kernel identity immediately before signalling. Never
 		// turn a stale group number into permission to signal unrelated processes.
 		verified := false
 		for _, p := range proofs {
-			identity, err := processIdentity(p.pid)
+			identity, err := process.identity(p.pid)
 			if err == nil && identity == p.identity {
-				pgid, err := syscall.Getpgid(p.pid)
+				pgid, err := process.group(p.pid)
 				if err == nil && pgid == group {
 					verified = true
 					break
@@ -115,7 +139,7 @@ func stopRecoveredJobProcess(job *types.Job) error {
 			}
 		}
 		if !verified {
-			members, err := processGroupMembers(group)
+			members, err := process.members(group)
 			if err != nil {
 				return fmt.Errorf("cannot recheck interrupted process group")
 			}
@@ -125,19 +149,19 @@ func stopRecoveredJobProcess(job *types.Job) error {
 			}
 			if job.ProcessToken != "" {
 				for _, pid := range members {
-					before, err := processIdentity(pid)
+					before, err := process.identity(pid)
 					if err != nil {
 						continue
 					}
-					owned, err := processHasRecoveryToken(pid, job.ProcessToken)
+					owned, err := process.hasToken(pid, job.ProcessToken)
 					if err != nil || !owned {
 						continue
 					}
-					pgid, err := syscall.Getpgid(pid)
+					pgid, err := process.group(pid)
 					if err != nil || pgid != group {
 						continue
 					}
-					after, err := processIdentity(pid)
+					after, err := process.identity(pid)
 					if err == nil && before == after {
 						verified = true
 						break
@@ -149,18 +173,18 @@ func stopRecoveredJobProcess(job *types.Job) error {
 			}
 		}
 
-		if err := syscall.Kill(-group, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		if err := process.stop(group); err != nil && !errors.Is(err, syscall.ESRCH) {
 			return fmt.Errorf("cannot stop interrupted process group")
 		}
 	}
 	if len(groups) == 0 || job.ProcessToken == "" {
 		return nil
 	}
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := process.now().Add(3 * time.Second)
 	for {
 		live := false
 		for group := range groups {
-			members, err := processGroupMembers(group)
+			members, err := process.members(group)
 			if err != nil {
 				return fmt.Errorf("cannot confirm interrupted process cleanup")
 			}
@@ -171,9 +195,9 @@ func stopRecoveredJobProcess(job *types.Job) error {
 		if !live {
 			return nil
 		}
-		if time.Now().After(deadline) {
+		if process.now().After(deadline) {
 			return fmt.Errorf("interrupted process cleanup did not finish")
 		}
-		time.Sleep(20 * time.Millisecond)
+		process.wait(20 * time.Millisecond)
 	}
 }
