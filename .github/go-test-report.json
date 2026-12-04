@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 709,
-    "passed": 683,
+    "total": 729,
+    "passed": 703,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 12768,
+    "covered_statements": 12999,
     "total_statements": 15918,
-    "percentage": 80.21,
+    "percentage": 81.66,
     "threshold": 0
   },
   "packages": [
@@ -23,9 +23,9 @@
     {
       "name": "api",
       "status": "pass",
-      "tests": 89,
+      "tests": 95,
       "failed": 0,
-      "coverage": 74.48
+      "coverage": 79.6
     },
     {
       "name": "blob",
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 298,
+      "tests": 312,
       "failed": 0,
-      "coverage": 79.87
+      "coverage": 81.2
     },
     {
       "name": "migration",
@@ -88,7 +88,7 @@
       "status": "pass",
       "tests": 207,
       "failed": 0,
-      "coverage": 83.11
+      "coverage": 83.16
     },
     {
       "name": "types",
