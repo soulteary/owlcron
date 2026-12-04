@@ -7,9 +7,9 @@
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 11139,
-    "total_statements": 15889,
-    "percentage": 70.11,
+    "covered_statements": 11149,
+    "total_statements": 15894,
+    "percentage": 70.15,
     "threshold": 0
   },
   "packages": [
@@ -60,7 +60,7 @@
       "status": "pass",
       "tests": 264,
       "failed": 0,
-      "coverage": 73.04
+      "coverage": 73.08
     },
     {
       "name": "migration",
@@ -88,7 +88,7 @@
       "status": "pass",
       "tests": 144,
       "failed": 0,
-      "coverage": 73.67
+      "coverage": 73.77
     },
     {
       "name": "types",
