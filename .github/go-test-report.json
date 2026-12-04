@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 1017,
-    "passed": 991,
+    "total": 1032,
+    "passed": 1006,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 14164,
-    "total_statements": 15918,
-    "percentage": 88.98,
+    "covered_statements": 14275,
+    "total_statements": 15929,
+    "percentage": 89.62,
     "threshold": 0
   },
   "packages": [
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 443,
+      "tests": 449,
       "failed": 0,
-      "coverage": 88.27
+      "coverage": 88.84
     },
     {
       "name": "migration",
@@ -86,9 +86,9 @@
     {
       "name": "storage",
       "status": "pass",
-      "tests": 256,
+      "tests": 265,
       "failed": 0,
-      "coverage": 86.65
+      "coverage": 88.2
     },
     {
       "name": "types",
