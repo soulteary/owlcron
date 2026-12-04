@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/soulteary/owlcron/types"
 )
@@ -62,27 +61,36 @@ func TestLocalLaunchFailsBeforeStartingAnUnknownExecutionIdentity(t *testing.T) 
 	}
 }
 
-func TestAbortCancelsPendingLocalJobWithoutExecuting(t *testing.T) {
+func TestLocalLaunchDoesNotStartWhenActiveReservationCannotBePersisted(t *testing.T) {
 	e := jobTestEngine(t)
-	marker := filepath.Join(t.TempDir(), "execution-marker")
-	script := filepath.Join(t.TempDir(), "pending.sh")
+	root := t.TempDir()
+	marker := filepath.Join(root, "execution-marker")
+	script := filepath.Join(root, "job.sh")
 	if err := os.WriteFile(script, []byte("printf 'started\\n' > \"$1\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	job := &types.Job{
-		ID: "future-local", Event: "scheduled", Hostname: e.Hostname(),
-		Command: "/bin/sh " + script + " " + marker, Pending: true,
-		When: float64(time.Now().Add(30 * time.Second).Unix()),
+		ID: "active-reservation", Event: "scheduled", Hostname: e.Hostname(),
+		Command: "/bin/sh " + script + " " + marker,
 	}
+	base := e.storage
+	failed := &queueFailureStorage{Storage: base}
+	failed.fail("active_jobs")
+	e.storage = failed
 	e.jobManager.launchLocalJob(job)
-	if err := e.jobManager.AbortJob(job.ID, "fixture canceled before start"); err != nil {
-		t.Fatal(err)
-	}
-	got := waitFinished(t, e, job.ID)
-	if got.Code == 0 || got.Pending || got.PID != 0 || got.AbortReason != "fixture canceled before start" {
-		t.Fatalf("pending completion = %+v", got)
+	settled := waitFinished(t, e, job.ID)
+	if settled.Code == 0 || settled.PID != 0 || settled.StorageError == "" || settled.AbortReason != "Failed to persist active job" {
+		t.Fatalf("failed reservation outcome = %+v", settled)
 	}
 	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("canceled job executed its command: %v", err)
+		t.Fatalf("unreserved job executed its command: %v", err)
+	}
+	e.storage = base
+	if err := e.jobManager.RetryPendingCompletions(); err != nil {
+		t.Fatal(err)
+	}
+	recovered, ok := e.GetDeadJob(job.ID)
+	if !ok || recovered.StorageError != "" || recovered.Code != settled.Code || recovered.AbortReason != settled.AbortReason {
+		t.Fatalf("restored reservation failure = %+v", recovered)
 	}
 }
