@@ -76,14 +76,13 @@ func TestBrowserSocketStreamsLogChunksAndCompletion(t *testing.T) {
 	}
 	writeSocketFixture(t, conn, "watch_job_log", map[string]string{"job_id": job.ID})
 	readSocketFixture(t, conn, "watching_log")
-	first := readSocketFixture(t, conn, "log_data")
-	assertSocketLogChunk(t, first, job.ID, logContent[:chunk], chunk)
+	assertSocketLogChunk(t, readSocketFixture(t, conn, "log_data"), job.ID, logContent[:chunk], chunk)
+	assertSocketLogChunk(t, readSocketFixture(t, conn, "log_data"), job.ID, logContent[chunk:2*chunk], 2*chunk)
 
 	e.mu.Lock()
 	delete(e.activeJobs, job.ID)
 	e.deadJobs[job.ID] = &types.Job{ID: job.ID, Category: job.Category, Complete: true}
 	e.mu.Unlock()
-	assertSocketLogChunk(t, readSocketFixture(t, conn, "log_data"), job.ID, logContent[chunk:2*chunk], 2*chunk)
 	assertSocketLogChunk(t, readSocketFixture(t, conn, "log_data"), job.ID, logContent[2*chunk:], len(logContent))
 	if done := readSocketFixture(t, conn, "log_complete"); done.Data.JobID != job.ID {
 		t.Fatalf("completion = %+v", done.Data)
