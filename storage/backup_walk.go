@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/couchbase/gocb/v2"
 	minio "github.com/soulteary/otterio-sdk/v7"
 )
 
@@ -161,19 +160,19 @@ func walkBackupKeys(ctx context.Context, store Storage, visit func(string) error
 		}
 		return walk(".", 0)
 	case *CouchbaseStorage:
-		scan, err := s.collection.Scan(gocb.NewRangeScanForPrefix(s.prefix), s.scanOptions(ctx))
+		scan, err := s.openKeyScan(s.prefix, s.scanOptions(ctx))
 		if err != nil {
 			return err
 		}
 		defer scan.Close()
-		for item := scan.Next(); item != nil; item = scan.Next() {
+		for id, ok := scan.nextKey(); ok; id, ok = scan.nextKey() {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if !strings.HasPrefix(item.ID(), s.prefix) {
+			if !strings.HasPrefix(id, s.prefix) {
 				continue
 			}
-			if err := visit(strings.TrimPrefix(item.ID(), s.prefix)); err != nil {
+			if err := visit(strings.TrimPrefix(id, s.prefix)); err != nil {
 				return err
 			}
 		}

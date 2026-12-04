@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/couchbase/gocb/v2"
 	minio "github.com/soulteary/otterio-sdk/v7"
 )
 
@@ -155,17 +154,17 @@ func (c *CouchbaseStorage) ListKeysPrefix(ctx context.Context, prefix string) ([
 	if err := validateKeyPrefix(prefix); err != nil {
 		return nil, err
 	}
-	scan, err := c.collection.Scan(gocb.NewRangeScanForPrefix(c.prefix+prefix), c.scanOptions(ctx))
+	scan, err := c.openKeyScan(c.prefix+prefix, c.scanOptions(ctx))
 	if err != nil {
 		return nil, err
 	}
 	defer scan.Close()
 	keys := []string{}
-	for item := scan.Next(); item != nil; item = scan.Next() {
-		if !strings.HasPrefix(item.ID(), c.prefix+prefix) {
+	for id, ok := scan.nextKey(); ok; id, ok = scan.nextKey() {
+		if !strings.HasPrefix(id, c.prefix+prefix) {
 			continue
 		}
-		key := strings.TrimPrefix(item.ID(), c.prefix)
+		key := strings.TrimPrefix(id, c.prefix)
 		if _, err := c.Get(ctx, key); errors.Is(err, ErrNotFound) {
 			continue
 		} else if err != nil {
