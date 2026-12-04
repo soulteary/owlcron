@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 810,
-    "passed": 784,
+    "total": 818,
+    "passed": 792,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 13429,
+    "covered_statements": 13510,
     "total_statements": 15918,
-    "percentage": 84.36,
+    "percentage": 84.87,
     "threshold": 0
   },
   "packages": [
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 348,
+      "tests": 355,
       "failed": 0,
-      "coverage": 83.59
+      "coverage": 84.6
     },
     {
       "name": "migration",
@@ -72,9 +72,9 @@
     {
       "name": "monitor",
       "status": "pass",
-      "tests": 5,
+      "tests": 6,
       "failed": 0,
-      "coverage": 94.12
+      "coverage": 100
     },
     {
       "name": "plugin",
@@ -88,7 +88,7 @@
       "status": "pass",
       "tests": 212,
       "failed": 0,
-      "coverage": 83.69
+      "coverage": 83.66
     },
     {
       "name": "types",
