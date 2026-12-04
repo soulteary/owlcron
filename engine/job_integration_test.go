@@ -42,10 +42,10 @@ func waitFinished(t *testing.T, e *Engine, id string) *types.Job {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		if job, ok := e.LookupJob(id); ok && job.Complete {
-			if _, active := e.GetActiveJobs()[id]; !active {
-				return job
-			}
+		// Plugin reports may set Complete before completion persistence finishes.
+		// The finalized map becomes visible after the outcome is recorded.
+		if job, ok := e.GetDeadJob(id); ok && job.Complete {
+			return job
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
