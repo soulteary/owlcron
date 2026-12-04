@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 565,
-    "passed": 539,
+    "total": 577,
+    "passed": 551,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 11171,
+    "covered_statements": 11555,
     "total_statements": 15918,
-    "percentage": 70.18,
+    "percentage": 72.59,
     "threshold": 0
   },
   "packages": [
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 266,
+      "tests": 269,
       "failed": 0,
-      "coverage": 73.19
+      "coverage": 74.48
     },
     {
       "name": "migration",
@@ -72,9 +72,9 @@
     {
       "name": "monitor",
       "status": "pass",
-      "tests": 2,
+      "tests": 5,
       "failed": 0,
-      "coverage": 16.81
+      "coverage": 94.12
     },
     {
       "name": "plugin",
@@ -88,21 +88,21 @@
       "status": "pass",
       "tests": 144,
       "failed": 0,
-      "coverage": 73.67
+      "coverage": 73.7
     },
     {
       "name": "types",
       "status": "pass",
-      "tests": 4,
+      "tests": 8,
       "failed": 0,
-      "coverage": 33.33
+      "coverage": 86.07
     },
     {
       "name": "websocket",
       "status": "pass",
-      "tests": 4,
+      "tests": 6,
       "failed": 0,
-      "coverage": 41.95
+      "coverage": 85.37
     }
   ],
   "failures": null
