@@ -1215,7 +1215,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 		var self = this;
 		var html = '';
 		
-		html += '<div style="font-size:12px; color:#777; margin-bottom:20px;">Use this to quickly add a new category.  Note that you should visit the Admin Categories page later so you can set additional options, add a descripton, etc.</div>';
+		html += '<div style="font-size:12px; color:#777; margin-bottom:20px;">Use this to quickly add a new category.  Note that you should visit the Admin Categories page later so you can set additional options, add a description, etc.</div>';
 		
 		html += '<center><table>' + 
 			// get_form_table_spacer() + 
@@ -1919,7 +1919,7 @@ Class.subclass( Page.Base, "Page.Schedule", {
 	},
 	
 	onDataUpdate: function(key, value) {
-		// recieved data update (websocket), see if sub-page cares about it
+		// received data update (websocket), see if sub-page cares about it
 		switch (key) {
 			case 'schedule':
 				if (this.args.sub == 'events') this.gosub_events(this.args);

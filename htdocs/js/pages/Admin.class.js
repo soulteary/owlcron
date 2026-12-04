@@ -31,7 +31,7 @@ Class.subclass( Page.Base, "Page.Admin", {
 	},
 	
 	onDataUpdate: function(key, value) {
-		// recieved data update (websocket), see if sub-page cares about it
+		// received data update (websocket), see if sub-page cares about it
 		switch (key) {
 			case 'users':
 				if (this.args.sub == 'users') this.gosub_users(this.args);
