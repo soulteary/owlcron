@@ -21,6 +21,9 @@
     "uglify-js": "3.19.3",
     "zxcvbn": "4.4.2"
   },
+  "overrides": {
+    "ws": "8.23.0"
+  },
   "name": "owlcron-frontend",
   "license": "MIT",
   "packageManager": "bun@1.4.5"
