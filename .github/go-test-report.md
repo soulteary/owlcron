@@ -4,11 +4,11 @@
 
 | Metric | Value |
 | --- | --- |
-| Total | 884 |
-| Passed | 858 |
+| Total | 893 |
+| Passed | 867 |
 | Failed | 0 |
 | Skipped | 26 |
-| Coverage | 86.86% |
+| Coverage | 87.03% |
 | Threshold | 0.00% |
 
 ### Packages
@@ -21,7 +21,7 @@
 | cli | pass | 26 | 0 | 87.07% |
 | cmd/owlcron-migrate-check | pass | 4 | 0 | 90.32% |
 | cmd/owlcron-script | pass | 5 | 0 | 86.36% |
-| engine | pass | 381 | 0 | 86.14% |
+| engine | pass | 390 | 0 | 86.51% |
 | migration | pass | 10 | 0 | 95.09% |
 | monitor | pass | 6 | 0 | 100.00% |
 | plugin | pass | 14 | 0 | 95.93% |
