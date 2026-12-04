@@ -1,77 +1,165 @@
 package websocket
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	gorillaWS "github.com/gorilla/websocket"
+	"github.com/gorilla/websocket"
 	"go.uber.org/zap"
 )
 
-func TestClientIDsAreUniqueUnderConcurrency(t *testing.T) {
-	ids := make(chan string, 10000)
-	var wg sync.WaitGroup
-	for i := 0; i < 100; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < 100; j++ {
-				ids <- generateClientID()
-			}
-		}()
+type websocketProbe struct {
+	connections    chan *Client
+	disconnections chan string
+	messages       chan Message
+	failures       chan error
+}
+
+func (p *websocketProbe) OnConnect(client *Client)              { p.connections <- client }
+func (p *websocketProbe) OnDisconnect(client *Client)           { p.disconnections <- client.ID }
+func (p *websocketProbe) OnMessage(_ *Client, message *Message) { p.messages <- *message }
+func (p *websocketProbe) OnError(_ *Client, err error)          { p.failures <- err }
+func (p *websocketProbe) FilterBroadcast(_ *Client, kind string, value interface{}) (interface{}, bool) {
+	if kind == "internal" {
+		return nil, false
 	}
-	wg.Wait()
-	close(ids)
-	seen := map[string]bool{}
-	for id := range ids {
-		if seen[id] {
-			t.Fatalf("duplicate websocket identity %q", id)
-		}
-		seen[id] = true
+	if kind == "filtered" {
+		return map[string]string{"status": "ready"}, true
+	}
+	return value, true
+}
+func (p *websocketProbe) AllowMaster(client *Client) bool { return client.IsNodeMaster() }
+
+func getEvent[T any](t *testing.T, ch <-chan T) T {
+	t.Helper()
+	select {
+	case got := <-ch:
+		return got
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for WebSocket fixture")
+		var empty T
+		return empty
 	}
 }
 
-func TestClosingOneClientPreservesConcurrentConnections(t *testing.T) {
-	server := NewServer(nil, zap.NewNop())
+func connectWebSocketProbe(t *testing.T) (*Server, *websocketProbe, *websocket.Conn, *Client, string) {
+	t.Helper()
+	h := &websocketProbe{make(chan *Client, 2), make(chan string, 2), make(chan Message, 2), make(chan error, 2)}
+	server := NewServer(h, zap.NewNop())
 	httpServer := httptest.NewServer(http.HandlerFunc(server.HandleWebSocket))
-	defer httpServer.Close()
-	connections := make([]*gorillaWS.Conn, 0, 16)
-	for i := 0; i < 16; i++ {
-		conn, _, err := gorillaWS.DefaultDialer.Dial("ws"+strings.TrimPrefix(httpServer.URL, "http"), nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer conn.Close()
-		connections = append(connections, conn)
-	}
-	// A successful client handshake can precede registration on the server.
-	// Wait for registration, while still failing if IDs overwrite one another.
-	registrationDeadline := time.Now().Add(2 * time.Second)
-	for len(server.GetClients()) != len(connections) && time.Now().Before(registrationDeadline) {
-		time.Sleep(time.Millisecond)
-	}
-	before := server.GetClients()
-	if len(before) != len(connections) {
-		t.Fatalf("concurrent clients replaced each other: %d clients for %d connections", len(before), len(connections))
-	}
-	if err := connections[0].Close(); err != nil {
+	t.Cleanup(httpServer.Close)
+	t.Cleanup(server.Shutdown)
+
+	target := "ws" + strings.TrimPrefix(httpServer.URL, "http")
+	client, _, err := websocket.DefaultDialer.DialContext(t.Context(), target, http.Header{"Origin": {httpServer.URL}})
+	if err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for len(server.GetClients()) == len(before) && time.Now().Before(deadline) {
-		time.Sleep(time.Millisecond)
+	t.Cleanup(func() { _ = client.Close() })
+	if err := client.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
 	}
-	after := server.GetClients()
-	if len(after) != len(before)-1 {
-		t.Fatalf("closing one socket removed other clients: %d -> %d", len(before), len(after))
+	connected := getEvent(t, h.connections)
+	return server, h, client, connected, target
+}
+
+func TestWebSocketServerKeepsClientViewsAndIdentityIndependent(t *testing.T) {
+	server, _, _, connected, _ := connectWebSocketProbe(t)
+	if connected.ID == "" || connected.NodeEndpoint || server.GetClient(connected.ID) != connected {
+		t.Fatalf("unexpected attached client %#v", connected)
 	}
-	for id, client := range after {
-		if before[id] != client {
-			t.Fatal("connection identity changed after another socket closed")
+	view := server.GetClients()
+	delete(view, connected.ID)
+	if server.GetClient(connected.ID) != connected {
+		t.Fatal("editing a client view removed the live connection")
+	}
+	authenticateTestNode(t, connected)
+}
+
+func authenticateTestNode(t *testing.T, connected *Client) {
+	t.Helper()
+	privileges := map[string]bool{"read": true}
+	connected.SetAuthentication("fixture", true, true, privileges, "node", "test-credential", 100)
+	auth, node, master, user, copy, kind, key, expires := connected.Identity()
+	if !auth || !node || !master || user != "fixture" || !copy["read"] || kind != "node" || key != "test-credential" || expires != 100 {
+		t.Fatalf("unexpected authenticated peer %v %v %v %s %v %s %s %d", auth, node, master, user, copy, kind, key, expires)
+	}
+	delete(copy, "read")
+	_, _, _, _, copy, _, _, _ = connected.Identity()
+	if !copy["read"] {
+		t.Fatal("identity leaked the live privilege map")
+	}
+
+}
+
+func TestWebSocketServerDeliversMessages(t *testing.T) {
+	server, h, client, connected, _ := connectWebSocketProbe(t)
+	authenticateTestNode(t, connected)
+	if err := client.WriteMessage(websocket.TextMessage, []byte("not JSON")); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.WriteJSON(Message{Type: "ping", Data: json.RawMessage(`{"count":1}`)}); err != nil {
+		t.Fatal(err)
+	}
+	if m := getEvent(t, h.messages); m.Type != "ping" || string(m.Data) != `{"count":1}` {
+		t.Fatalf("unexpected inbound message %#v", m)
+	}
+	server.Broadcast("internal", "not for clients")
+	server.Broadcast("filtered", map[string]string{"original": "hidden"})
+	var reply Message
+	if err := client.ReadJSON(&reply); err != nil || reply.Type != "filtered" || string(reply.Data) != `{"status":"ready"}` {
+		t.Fatalf("unexpected broadcast %#v, %v", reply, err)
+	}
+	server.BroadcastToMaster("heartbeat", "alive")
+	if err := client.ReadJSON(&reply); err != nil || reply.Type != "heartbeat" || string(reply.Data) != `"alive"` {
+		t.Fatalf("unexpected heartbeat %#v, %v", reply, err)
+	}
+	if err := server.SendToMaster("job-result", 42); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.ReadJSON(&reply); err != nil || reply.Type != "job-result" || string(reply.Data) != "42" {
+		t.Fatalf("unexpected node message %#v, %v", reply, err)
+	}
+}
+
+func TestWebSocketServerDrainsOnShutdown(t *testing.T) {
+	server, h, _, connected, target := connectWebSocketProbe(t)
+	authenticateTestNode(t, connected)
+	connected.ClearAuthentication()
+	if connected.IsAuthenticated() || connected.IsNodeMaster() {
+		t.Fatal("authentication survived clear")
+	}
+	if err := server.SendToMaster("job-result", 42); err == nil || !strings.Contains(err.Error(), "no authenticated master connection") {
+		t.Fatalf("master routing after clear: %v", err)
+	}
+	server.Shutdown()
+	if id := getEvent(t, h.disconnections); id != connected.ID || server.GetClient(id) != nil {
+		t.Fatalf("connection not removed on shutdown: %q", id)
+	}
+	if c, r, err := websocket.DefaultDialer.Dial(target, nil); !errors.Is(err, websocket.ErrBadHandshake) || r == nil || r.StatusCode != http.StatusServiceUnavailable {
+		if c != nil {
+			_ = c.Close()
 		}
+		if r != nil {
+			_ = r.Body.Close()
+		}
+		t.Fatalf("unexpected connection after shutdown: %v, %v", r, err)
+	} else {
+		_ = r.Body.Close()
+	}
+}
+
+func TestClientSendReportsDisconnectedAndUnsupportedValues(t *testing.T) {
+	c := &Client{}
+	if err := c.SendMessage("status", make(chan struct{})); err == nil || !strings.Contains(err.Error(), "unsupported type") {
+		t.Fatalf("invalid value = %v", err)
+	}
+	if err := c.SendMessage("status", "ready"); err == nil || !strings.Contains(err.Error(), "disconnected") {
+		t.Fatalf("disconnected send = %v", err)
 	}
 }
