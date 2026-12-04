@@ -164,6 +164,10 @@ func (e *Engine) cleanLocalLogs(ctx context.Context, now time.Time, batch int) e
 		return err
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	return e.cleanLocalLogEntries(ctx, root, entries, pending, now, batch)
+}
+
+func (e *Engine) cleanLocalLogEntries(ctx context.Context, root *os.Root, entries []os.DirEntry, pending map[string]bool, now time.Time, batch int) error {
 	active := e.GetActiveJobs()
 	scanned := 0
 	last := ""
@@ -180,67 +184,7 @@ func (e *Engine) cleanLocalLogs(ctx context.Context, now time.Time, batch int) e
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		id := strings.TrimSuffix(name, ".log")
-		if active[id] != nil || pending[id] {
-			continue
-		}
-		if _, err := os.Lstat(e.jobManager.completionSpoolPath(id)); err == nil {
-			continue
-		} else if !os.IsNotExist(err) {
-			return err
-		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
-		}
-		if !info.Mode().IsRegular() {
-			continue
-		}
-		deleted, err := e.IsJobHistoryDeleted(id)
-		if err != nil {
-			return err
-		}
-		logDeleted, err := e.IsJobLogDeleted(id)
-		if err != nil {
-			return err
-		}
-		if !deleted && !logDeleted {
-			// An incomplete or unknown canonical record is protected after a
-			// restart. TTL never guesses whether an orphan has finished.
-			raw, err := e.storage.Get(ctx, "jobs:"+id)
-			if errors.Is(err, storage.ErrNotFound) {
-				continue
-			}
-			if err != nil {
-				return err
-			}
-			var job types.Job
-			if err := json.Unmarshal(raw, &job); err != nil {
-				return err
-			}
-			if !job.Complete || job.StorageError != "" {
-				continue
-			}
-			if !expiredJob(&job, now, e.jobLogRetentionDays(&job)) {
-				// Once a v2 root is sealed, this exact local file is only a
-				// cache. Keeping it until remote retention expires would fill
-				// the recovery budget even while uploads are healthy.
-				if e.jobLogs == nil {
-					continue
-				}
-				manifest, err := e.jobLogInfo(ctx, id)
-				if errors.Is(err, storage.ErrNotFound) {
-					continue
-				}
-				if err != nil {
-					return err
-				}
-				if manifest.Format != 2 || !manifest.Final || manifest.Deleted || manifest.Offset != info.Size() {
-					continue
-				}
-			}
-		}
-		if err := root.Remove(name); err != nil && !os.IsNotExist(err) {
+		if err := e.removeLocalLogIfEligible(ctx, root, entry, now, active, pending); err != nil {
 			return err
 		}
 	}
@@ -252,6 +196,84 @@ func (e *Engine) cleanLocalLogs(ctx context.Context, now time.Time, batch int) e
 	return nil
 }
 
+func (e *Engine) removeLocalLogIfEligible(ctx context.Context, root *os.Root, entry os.DirEntry, now time.Time, active map[string]*types.Job, pending map[string]bool) error {
+	name := entry.Name()
+	id := strings.TrimSuffix(name, ".log")
+	if active[id] != nil || pending[id] {
+		return nil
+	}
+	if _, err := os.Lstat(e.jobManager.completionSpoolPath(id)); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	info, err := entry.Info()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return nil
+	}
+	eligible, err := e.shouldPruneLocalLog(ctx, id, now, info.Size())
+	if err != nil || !eligible {
+		return err
+	}
+	if err := root.Remove(name); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+func (e *Engine) shouldPruneLocalLog(ctx context.Context, id string, now time.Time, size int64) (bool, error) {
+	deleted, err := e.IsJobHistoryDeleted(id)
+	if err != nil {
+		return false, err
+	}
+	logDeleted, err := e.IsJobLogDeleted(id)
+	if err != nil {
+		return false, err
+	}
+	if deleted || logDeleted {
+		return true, nil
+	}
+	// An incomplete or unknown canonical record is protected after a restart.
+	// TTL never guesses whether an orphan has finished.
+	raw, err := e.storage.Get(ctx, "jobs:"+id)
+	if errors.Is(err, storage.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	var job types.Job
+	if err := json.Unmarshal(raw, &job); err != nil {
+		return false, err
+	}
+	if !job.Complete || job.StorageError != "" {
+		return false, nil
+	}
+	if expiredJob(&job, now, e.jobLogRetentionDays(&job)) {
+		return true, nil
+	}
+	return e.isSealedJobLogCache(ctx, id, size)
+}
+
+// Once a v2 root is sealed, this exact local file is only a cache. Keeping
+// it until the remote retention expires would fill the recovery budget.
+func (e *Engine) isSealedJobLogCache(ctx context.Context, id string, size int64) (bool, error) {
+	if e.jobLogs == nil {
+		return false, nil
+	}
+	manifest, err := e.jobLogInfo(ctx, id)
+	if errors.Is(err, storage.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return manifest.Format == 2 && manifest.Final && !manifest.Deleted && manifest.Offset == size, nil
+}
+
 func (e *Engine) cleanSharedHistory(ctx context.Context, now time.Time, batch int) error {
 	if !e.EnsureLeadership() {
 		return nil
@@ -259,15 +281,9 @@ func (e *Engine) cleanSharedHistory(ctx context.Context, now time.Time, batch in
 	if err := storage.HistoryMigrate(ctx, e.storage); err != nil {
 		return err
 	}
-	raw, err := e.storage.Get(ctx, "maintenance:history_cursor")
-	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+	cursor, err := e.historyRetentionCursor(ctx)
+	if err != nil {
 		return err
-	}
-	cursor := ""
-	if err == nil {
-		if err := json.Unmarshal(raw, &cursor); err != nil {
-			return fmt.Errorf("invalid retention cursor: %w", err)
-		}
 	}
 	jobs, next, err := storage.HistoryPage(ctx, e.storage, cursor, batch)
 	if err != nil {
@@ -280,21 +296,42 @@ func (e *Engine) cleanSharedHistory(ctx context.Context, now time.Time, batch in
 		if !e.IsMaster() || !e.EnsureLeadership() {
 			return nil
 		}
-		if expiredJob(job, now, e.config.JobDataExpireDays) {
-			if err := e.DeleteJobHistory(job.ID); err != nil && !errors.Is(err, ErrHistoryCleanupPending) {
-				return err
-			}
-		} else if expiredJob(job, now, e.jobLogRetentionDays(job)) {
-			if err := e.DeleteJobLog(job.ID); err != nil && !errors.Is(err, ErrHistoryCleanupPending) {
-				return err
-			}
+		if err := e.pruneSharedJob(job, now); err != nil {
+			return err
 		}
 	}
-	raw, err = json.Marshal(next)
+	raw, err := json.Marshal(next)
 	if err != nil {
 		return err
 	}
 	return e.storage.Put(ctx, "maintenance:history_cursor", raw)
+}
+
+func (e *Engine) pruneSharedJob(job *types.Job, now time.Time) error {
+	if expiredJob(job, now, e.config.JobDataExpireDays) {
+		if err := e.DeleteJobHistory(job.ID); err != nil && !errors.Is(err, ErrHistoryCleanupPending) {
+			return err
+		}
+	} else if expiredJob(job, now, e.jobLogRetentionDays(job)) {
+		if err := e.DeleteJobLog(job.ID); err != nil && !errors.Is(err, ErrHistoryCleanupPending) {
+			return err
+		}
+	}
+	return nil
+}
+
+func (e *Engine) historyRetentionCursor(ctx context.Context) (string, error) {
+	raw, err := e.storage.Get(ctx, "maintenance:history_cursor")
+	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+		return "", err
+	}
+	cursor := ""
+	if err == nil {
+		if err := json.Unmarshal(raw, &cursor); err != nil {
+			return "", fmt.Errorf("invalid retention cursor: %w", err)
+		}
+	}
+	return cursor, nil
 }
 
 // A worker may cache a completed job after another node has removed its shared
@@ -317,32 +354,11 @@ func (e *Engine) evictDeletedHistory(ctx context.Context, batch int) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		e.mu.RLock()
-		job := types.CloneJob(e.deadJobs[id])
-		active := e.activeJobs[id] != nil
-		e.mu.RUnlock()
-		if job == nil || active || !job.Complete || job.StorageError != "" {
-			continue
-		}
-		if _, err := os.Lstat(e.jobManager.completionSpoolPath(id)); err == nil {
-			continue
-		} else if !os.IsNotExist(err) {
-			return err
-		}
-		deleted, err := e.IsJobHistoryDeleted(id)
+		eligible, err := e.canEvictDeletedHistory(ctx, id)
 		if err != nil {
 			return err
 		}
-		if !deleted {
-			continue
-		}
-		// Tombstones make any late outbox replay harmless, but retain pending cache
-		// entries until their completion delivery has been acknowledged.
-		pending, err := e.pendingHistoryJobs(ctx)
-		if err != nil {
-			return err
-		}
-		if pending[id] {
+		if !eligible {
 			continue
 		}
 		e.mu.Lock()
@@ -358,6 +374,38 @@ func (e *Engine) evictDeletedHistory(ctx context.Context, batch int) error {
 		e.deadJobRetentionCursor = ids[len(ids)-1]
 	}
 	return nil
+}
+
+func (e *Engine) canEvictDeletedHistory(ctx context.Context, id string) (bool, error) {
+	e.mu.RLock()
+	job := types.CloneJob(e.deadJobs[id])
+	active := e.activeJobs[id] != nil
+	e.mu.RUnlock()
+	if job == nil || active || !job.Complete || job.StorageError != "" {
+		return false, nil
+	}
+	if _, err := os.Lstat(e.jobManager.completionSpoolPath(id)); err == nil {
+		return false, nil
+	} else if !os.IsNotExist(err) {
+		return false, err
+	}
+	deleted, err := e.IsJobHistoryDeleted(id)
+	if err != nil {
+		return false, err
+	}
+	if !deleted {
+		return false, nil
+	}
+	// Tombstones make any late outbox replay harmless, but retain pending cache
+	// entries until their completion delivery has been acknowledged.
+	pending, err := e.pendingHistoryJobs(ctx)
+	if err != nil {
+		return false, err
+	}
+	if pending[id] {
+		return false, nil
+	}
+	return true, nil
 }
 
 // Completion recovery also holds finishMu across backend operations. Keeping it
