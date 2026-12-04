@@ -1,24 +1,24 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 1032,
-    "passed": 1006,
+    "total": 1050,
+    "passed": 1024,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 14275,
+    "covered_statements": 14314,
     "total_statements": 15929,
-    "percentage": 89.62,
+    "percentage": 89.86,
     "threshold": 0
   },
   "packages": [
     {
       "name": ".",
       "status": "pass",
-      "tests": 48,
+      "tests": 50,
       "failed": 0,
-      "coverage": 84.81
+      "coverage": 86.08
     },
     {
       "name": "api",
@@ -37,9 +37,9 @@
     {
       "name": "cli",
       "status": "pass",
-      "tests": 26,
+      "tests": 31,
       "failed": 0,
-      "coverage": 87.07
+      "coverage": 89.54
     },
     {
       "name": "cmd/owlcron-migrate-check",
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 449,
+      "tests": 460,
       "failed": 0,
-      "coverage": 88.84
+      "coverage": 89.17
     },
     {
       "name": "migration",
@@ -88,7 +88,7 @@
       "status": "pass",
       "tests": 265,
       "failed": 0,
-      "coverage": 88.2
+      "coverage": 88.15
     },
     {
       "name": "types",
