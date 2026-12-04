@@ -393,3 +393,60 @@ func TestRetentionFollowerDeletesFreshTombstonedLogsWithTTLDisabled(t *testing.T
 		}
 	}
 }
+
+func TestRetentionRejectsMalformedPersistentState(t *testing.T) {
+	t.Run("local job record", func(t *testing.T) {
+		e := jobTestEngine(t)
+		now := time.Now()
+		path := retentionLog(t, e, "malformed", now)
+		ctx := t.Context()
+		if err := e.storage.Put(ctx, "jobs:malformed", []byte("{")); err != nil {
+			t.Fatal(err)
+		}
+		var malformed *json.SyntaxError
+		if err := e.cleanLocalLogs(ctx, now, 10); !errors.As(err, &malformed) {
+			t.Fatalf("local cleanup error = %v; want malformed job JSON", err)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || string(data) != "keep until expiry" {
+			t.Fatalf("cleanup changed the local log: %q, %v", data, err)
+		}
+	})
+
+	t.Run("shared cursor", func(t *testing.T) {
+		e := jobTestEngine(t)
+		ctx := t.Context()
+		key := "maintenance:history_cursor"
+		if err := e.storage.Put(ctx, key, []byte("{")); err != nil {
+			t.Fatal(err)
+		}
+		var malformed *json.SyntaxError
+		if err := e.cleanSharedHistory(ctx, time.Now(), 10); !errors.As(err, &malformed) {
+			t.Fatalf("shared cleanup error = %v; want malformed cursor JSON", err)
+		}
+		data, err := e.storage.Get(ctx, key)
+		if err != nil || string(data) != "{" {
+			t.Fatalf("cleanup changed the shared cursor: %q, %v", data, err)
+		}
+	})
+}
+
+func TestRetentionRejectsSymlinkedJobsDirectory(t *testing.T) {
+	e := jobTestEngine(t)
+	e.config.LogDir = t.TempDir()
+	target := t.TempDir()
+	path := filepath.Join(target, "outside.log")
+	if err := os.WriteFile(path, []byte("outside"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(e.config.LogDir, "jobs")); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.cleanLocalLogs(t.Context(), time.Now(), 10); err == nil {
+		t.Fatal("cleanup accepted a symlinked jobs directory")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "outside" {
+		t.Fatalf("cleanup changed the outside log: %q, %v", data, err)
+	}
+}
