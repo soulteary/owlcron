@@ -47,23 +47,29 @@ func getEvent[T any](t *testing.T, ch <-chan T) T {
 	}
 }
 
-func TestWebSocketServerDeliversMessagesAndDrainsOnShutdown(t *testing.T) {
+func connectWebSocketProbe(t *testing.T) (*Server, *websocketProbe, *websocket.Conn, *Client, string) {
+	t.Helper()
 	h := &websocketProbe{make(chan *Client, 2), make(chan string, 2), make(chan Message, 2), make(chan error, 2)}
 	server := NewServer(h, zap.NewNop())
 	httpServer := httptest.NewServer(http.HandlerFunc(server.HandleWebSocket))
-	defer httpServer.Close()
-	defer server.Shutdown()
+	t.Cleanup(httpServer.Close)
+	t.Cleanup(server.Shutdown)
 
 	target := "ws" + strings.TrimPrefix(httpServer.URL, "http")
 	client, _, err := websocket.DefaultDialer.DialContext(t.Context(), target, http.Header{"Origin": {httpServer.URL}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	t.Cleanup(func() { _ = client.Close() })
 	if err := client.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	connected := getEvent(t, h.connections)
+	return server, h, client, connected, target
+}
+
+func TestWebSocketServerKeepsClientViewsAndIdentityIndependent(t *testing.T) {
+	server, _, _, connected, _ := connectWebSocketProbe(t)
 	if connected.ID == "" || connected.NodeEndpoint || server.GetClient(connected.ID) != connected {
 		t.Fatalf("unexpected attached client %#v", connected)
 	}
@@ -72,6 +78,11 @@ func TestWebSocketServerDeliversMessagesAndDrainsOnShutdown(t *testing.T) {
 	if server.GetClient(connected.ID) != connected {
 		t.Fatal("editing a client view removed the live connection")
 	}
+	authenticateTestNode(t, connected)
+}
+
+func authenticateTestNode(t *testing.T, connected *Client) {
+	t.Helper()
 	privileges := map[string]bool{"read": true}
 	connected.SetAuthentication("fixture", true, true, privileges, "node", "test-credential", 100)
 	auth, node, master, user, copy, kind, key, expires := connected.Identity()
@@ -84,6 +95,11 @@ func TestWebSocketServerDeliversMessagesAndDrainsOnShutdown(t *testing.T) {
 		t.Fatal("identity leaked the live privilege map")
 	}
 
+}
+
+func TestWebSocketServerDeliversMessages(t *testing.T) {
+	server, h, client, connected, _ := connectWebSocketProbe(t)
+	authenticateTestNode(t, connected)
 	if err := client.WriteMessage(websocket.TextMessage, []byte("not JSON")); err != nil {
 		t.Fatal(err)
 	}
@@ -109,6 +125,11 @@ func TestWebSocketServerDeliversMessagesAndDrainsOnShutdown(t *testing.T) {
 	if err := client.ReadJSON(&reply); err != nil || reply.Type != "job-result" || string(reply.Data) != "42" {
 		t.Fatalf("unexpected node message %#v, %v", reply, err)
 	}
+}
+
+func TestWebSocketServerDrainsOnShutdown(t *testing.T) {
+	server, h, _, connected, target := connectWebSocketProbe(t)
+	authenticateTestNode(t, connected)
 	connected.ClearAuthentication()
 	if connected.IsAuthenticated() || connected.IsNodeMaster() {
 		t.Fatal("authentication survived clear")

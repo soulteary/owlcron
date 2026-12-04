@@ -24,45 +24,40 @@ func TestJobResourcesCombineDescendantsAndKeepExtrema(t *testing.T) {
 case "$1 $2 $3" in
   '-o pid,ppid,%cpu,rss -p')
      printf '%s\n' 'PID PPID %CPU RSS' '' 'short' '7 1 99 999'
-     if [ "$OWLCRON_TEST_SECOND_SAMPLE" = yes ]; then
-        printf '%s\n' '45 1 19.0 180'
-     else
-        printf '%s\n' '45 1 1.5 100'
-     fi ;;
+     case "$OWLCRON_TEST_RESOURCE_SAMPLE" in
+       high) printf '%s\n' '45 1 19.0 180';;
+       low)  printf '%s\n' '45 1 0.5 90';;
+       *)    printf '%s\n' '45 1 1.5 100';;
+     esac ;;
   '-eo pid,ppid,%cpu,rss ')
      printf '%s\n' 'PID PPID %CPU RSS' '' 'invalid short entry' '46 45 2.0 20' '47 46 0.5 30' '99 1 99.0 999' ;;
   *) exit 7 ;;
 esac
 `)
-	t.Setenv("OWLCRON_TEST_SECOND_SAMPLE", "no")
 	monitor := NewResourceMonitor(zap.NewNop())
 	job := &types.Job{PID: 45}
-	if err := monitor.MonitorJobResources(job); err != nil {
-		t.Fatal(err)
+	for _, sample := range []struct {
+		name                string
+		cpu, minCPU, maxCPU float64
+		rss, minRSS, maxRSS float64
+	}{
+		{"mid", 4, 4, 4, 150, 150, 150},
+		{"high", 21.5, 4, 21.5, 230, 150, 230},
+		{"low", 3, 3, 21.5, 140, 140, 230},
+	} {
+		t.Setenv("OWLCRON_TEST_RESOURCE_SAMPLE", sample.name)
+		if err := monitor.MonitorJobResources(job); err != nil {
+			t.Fatal(err)
+		}
+		if got := job.CPU; got == nil || got.Current != sample.cpu || got.Min != sample.minCPU || got.Max != sample.maxCPU {
+			t.Errorf("%s CPU sample: %+v", sample.name, got)
+		}
+		if got := job.Mem; got == nil || got.Current != sample.rss*1024 || got.Min != sample.minRSS*1024 || got.Max != sample.maxRSS*1024 {
+			t.Errorf("%s RSS sample: %+v", sample.name, got)
+		}
 	}
-	if got := job.CPU; got == nil || got.Current != 4.0 || got.Count != 1 {
-		t.Fatalf("first CPU sample: %+v", got)
-	}
-	if got := job.Mem; got == nil || got.Current != 150*1024 || got.Count != 1 {
-		t.Fatalf("first RSS sample: %+v", got)
-	}
-	t.Setenv("OWLCRON_TEST_SECOND_SAMPLE", "yes")
-	if err := monitor.MonitorJobResources(job); err != nil {
-		t.Fatal(err)
-	}
-	if got := job.CPU; got.Min != 4.0 || got.Max != 21.5 || got.Total != 25.5 || got.Current != 21.5 || got.Count != 2 {
-		t.Fatalf("second CPU sample: %+v", got)
-	}
-	if got := job.Mem; got.Min != 150*1024 || got.Max != 230*1024 || got.Total != 380*1024 || got.Current != 230*1024 || got.Count != 2 {
-		t.Fatalf("second RSS sample: %+v", got)
-	}
-	t.Setenv("OWLCRON_TEST_SECOND_SAMPLE", "no")
-	job.CPU.Min, job.Mem.Min = 21.5, 230*1024
-	if err := monitor.MonitorJobResources(job); err != nil {
-		t.Fatal(err)
-	}
-	if job.CPU.Min != 4 || job.Mem.Min != 150*1024 || job.CPU.Count != 3 || job.Mem.Count != 3 {
-		t.Fatalf("lower sample not recorded: CPU=%+v RAM=%+v", job.CPU, job.Mem)
+	if job.CPU.Count != 3 || job.CPU.Total != 28.5 || job.Mem.Count != 3 || job.Mem.Total != 520*1024 {
+		t.Fatalf("unexpected accumulated samples: CPU=%+v RAM=%+v", job.CPU, job.Mem)
 	}
 }
 
