@@ -1275,7 +1275,7 @@ Class.subclass( Page.Base, "Page.JobDetails", {
 	},
 	
 	setup_live_log_links: function(job, token) {
-		// now that we have the token, we can add the live log view / downlaod links
+		// now that we have the token, we can add the live log view / download links
 		var remote_api_url = (app.base_path || '') + '/api';
 
 		$('#d_live_job_view_link').html( 

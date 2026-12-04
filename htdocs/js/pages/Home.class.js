@@ -620,7 +620,7 @@ Class.subclass( Page.Base, "Page.Home", {
 	},
 	
 	onDataUpdate: function(key, value) {
-		// recieved data update (websocket)
+		// received data update (websocket)
 		switch (key) {
 			case 'state':
 			case 'schedule':
