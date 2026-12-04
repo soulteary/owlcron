@@ -265,6 +265,10 @@ func (e *Engine) writeSpoolFile(path string, data []byte, pattern string) error 
 			b.updateBlocked()
 		}()
 	}
+	return replaceSpoolFile(path, data, pattern)
+}
+
+func replaceSpoolFile(path string, data []byte, pattern string) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
