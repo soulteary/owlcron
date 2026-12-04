@@ -1,24 +1,24 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 763,
-    "passed": 737,
+    "total": 784,
+    "passed": 758,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 13202,
+    "covered_statements": 13322,
     "total_statements": 15918,
-    "percentage": 82.94,
+    "percentage": 83.69,
     "threshold": 0
   },
   "packages": [
     {
       "name": ".",
       "status": "pass",
-      "tests": 40,
+      "tests": 43,
       "failed": 0,
-      "coverage": 78.48
+      "coverage": 82.7
     },
     {
       "name": "api",
@@ -30,9 +30,9 @@
     {
       "name": "blob",
       "status": "pass",
-      "tests": 17,
+      "tests": 21,
       "failed": 0,
-      "coverage": 83.42
+      "coverage": 87.5
     },
     {
       "name": "cli",
@@ -60,14 +60,14 @@
       "status": "pass",
       "tests": 335,
       "failed": 0,
-      "coverage": 83.12
+      "coverage": 83.13
     },
     {
       "name": "migration",
       "status": "pass",
-      "tests": 8,
+      "tests": 10,
       "failed": 0,
-      "coverage": 87.95
+      "coverage": 95.09
     },
     {
       "name": "monitor",
@@ -79,30 +79,30 @@
     {
       "name": "plugin",
       "status": "pass",
-      "tests": 10,
+      "tests": 14,
       "failed": 0,
-      "coverage": 76.16
+      "coverage": 95.93
     },
     {
       "name": "storage",
       "status": "pass",
       "tests": 210,
       "failed": 0,
-      "coverage": 83.37
+      "coverage": 83.43
     },
     {
       "name": "types",
       "status": "pass",
-      "tests": 8,
+      "tests": 13,
       "failed": 0,
-      "coverage": 86.07
+      "coverage": 98.01
     },
     {
       "name": "websocket",
       "status": "pass",
-      "tests": 6,
+      "tests": 9,
       "failed": 0,
-      "coverage": 85.37
+      "coverage": 93.66
     }
   ],
   "failures": null
