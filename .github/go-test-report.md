@@ -4,11 +4,11 @@
 
 | Metric | Value |
 | --- | --- |
-| Total | 646 |
-| Passed | 620 |
+| Total | 686 |
+| Passed | 660 |
 | Failed | 0 |
 | Skipped | 26 |
-| Coverage | 77.66% |
+| Coverage | 79.60% |
 | Threshold | 0.00% |
 
 ### Packages
@@ -16,15 +16,15 @@
 | Package | Status | Tests | Failed | Coverage |
 | --- | --- | --- | --- | --- |
 | . | pass | 40 | 0 | 78.48% |
-| api | pass | 78 | 0 | 69.04% |
+| api | pass | 89 | 0 | 74.48% |
 | blob | pass | 17 | 0 | 83.42% |
 | cli | pass | 16 | 0 | 80.80% |
 | cmd/owlcron-migrate-check | pass | 2 | 0 | 77.42% |
 | cmd/owlcron-script | pass | 3 | 0 | 81.82% |
-| engine | pass | 295 | 0 | 79.80% |
+| engine | pass | 298 | 0 | 79.89% |
 | migration | pass | 8 | 0 | 87.95% |
 | monitor | pass | 5 | 0 | 94.12% |
 | plugin | pass | 10 | 0 | 76.16% |
-| storage | pass | 158 | 0 | 76.21% |
+| storage | pass | 184 | 0 | 80.51% |
 | types | pass | 8 | 0 | 86.07% |
 | websocket | pass | 6 | 0 | 85.37% |
