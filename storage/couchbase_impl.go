@@ -12,14 +12,38 @@ import (
 	"github.com/couchbase/gocb/v2"
 )
 
+type couchbaseCollection interface {
+	Get(string, *gocb.GetOptions) (*gocb.GetResult, error)
+	Insert(string, interface{}, *gocb.InsertOptions) (*gocb.MutationResult, error)
+	Replace(string, interface{}, *gocb.ReplaceOptions) (*gocb.MutationResult, error)
+	Remove(string, *gocb.RemoveOptions) (*gocb.MutationResult, error)
+}
+
+type couchbaseKeyScan interface {
+	nextKey() (string, bool)
+	Err() error
+	Close() error
+}
+
+type couchbaseSDKKeyScan struct{ *gocb.ScanResult }
+
+func (s couchbaseSDKKeyScan) nextKey() (string, bool) {
+	item := s.Next()
+	if item == nil {
+		return "", false
+	}
+	return item.ID(), true
+}
+
 type CouchbaseStorage struct {
 	*remoteStorage
-	cluster    *gocb.Cluster
-	collection *gocb.Collection
-	prefix     string
-	durability gocb.DurabilityLevel
-	mutationMu sync.Mutex
-	mutations  map[uint64]gocb.MutationToken
+	cluster     *gocb.Cluster
+	collection  couchbaseCollection
+	openKeyScan func(string, *gocb.ScanOptions) (couchbaseKeyScan, error)
+	prefix      string
+	durability  gocb.DurabilityLevel
+	mutationMu  sync.Mutex
+	mutations   map[uint64]gocb.MutationToken
 }
 
 func NewCouchbaseStorage(config *StorageConfig) (*CouchbaseStorage, error) {
@@ -51,6 +75,13 @@ func NewCouchbaseStorage(config *StorageConfig) (*CouchbaseStorage, error) {
 	}
 	collection := bucket.Scope(optionString(opts, "scope", "_default")).Collection(optionString(opts, "collection", "_default"))
 	store := &CouchbaseStorage{cluster: cluster, collection: collection, prefix: optionString(opts, "prefix", "owlcron:"), durability: durability}
+	store.openKeyScan = func(prefix string, opts *gocb.ScanOptions) (couchbaseKeyScan, error) {
+		scan, err := collection.Scan(gocb.NewRangeScanForPrefix(prefix), opts)
+		if err != nil {
+			return nil, err
+		}
+		return couchbaseSDKKeyScan{scan}, nil
+	}
 	store.remoteStorage = &remoteStorage{kv: store}
 	return store, nil
 }

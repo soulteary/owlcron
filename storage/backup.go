@@ -11,8 +11,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/couchbase/gocb/v2"
 )
 
 // KeyLister returns only live storage keys, never lock files or bootstrap secrets.
@@ -256,14 +254,14 @@ func (s *S3Storage) ListKeys(ctx context.Context) ([]string, error) {
 	return s.ListKeysPrefix(ctx, "")
 }
 func (c *CouchbaseStorage) ListKeys(ctx context.Context) ([]string, error) {
-	scan, err := c.collection.Scan(gocb.NewRangeScanForPrefix(c.prefix), c.scanOptions(ctx))
+	scan, err := c.openKeyScan(c.prefix, c.scanOptions(ctx))
 	if err != nil {
 		return nil, err
 	}
 	defer scan.Close()
 	keys := []string{}
-	for item := scan.Next(); item != nil; item = scan.Next() {
-		key := strings.TrimPrefix(item.ID(), c.prefix)
+	for id, ok := scan.nextKey(); ok; id, ok = scan.nextKey() {
+		key := strings.TrimPrefix(id, c.prefix)
 		if _, err := c.Get(ctx, key); errors.Is(err, ErrNotFound) {
 			continue
 		} else if err != nil {
