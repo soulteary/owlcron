@@ -83,3 +83,24 @@ func TestClusterSecretHonorsConfiguredEnvironmentAndPropagatesDirectoryFailures(
 		t.Fatal("directory accepted as configuration file")
 	}
 }
+
+func TestConfigNullOptionalMapsRestoreDefaults(t *testing.T) {
+	t.Setenv("OWLCRON_SECRET_KEY", "")
+	path := filepath.Join(t.TempDir(), "config.json")
+	const settings = `{"secret_key":"fixture-secret-with-at-least-32-bytes","job_env":null,"web_hook_text_templates":null}`
+	if err := os.WriteFile(path, []byte(settings), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := loadConfig(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.JobEnv == nil || len(cfg.JobEnv) != 0 {
+		t.Fatalf("expected a writable, empty job environment map, got %v", cfg.JobEnv)
+	}
+	for _, key := range []string{"job_start", "job_complete", "job_failure", "job_launch_failure"} {
+		if cfg.WebHookTextTemplates[key] == "" {
+			t.Fatalf("missing default webhook template %s", key)
+		}
+	}
+}

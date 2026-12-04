@@ -123,6 +123,8 @@ func TestRunServesLocalAPIAndCompletesRequestedShutdown(t *testing.T) {
 		t.Fatal(err)
 	}
 	setRunArguments(t, "-config", writeStartupSettings(t, root, config))
+	const page = "<html>Owl Cron fixture</html>"
+	writeDaemonStaticPage(t, page)
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM)
@@ -143,6 +145,7 @@ func TestRunServesLocalAPIAndCompletesRequestedShutdown(t *testing.T) {
 		_, _ = io.Copy(io.Discard, res.Body)
 		return res.StatusCode == http.StatusOK
 	})
+	assertDaemonStaticPage(t, client, base, page)
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/api/app/shutdown_server", strings.NewReader(`{"hostname":"shutdown-test"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -167,6 +170,29 @@ func TestRunServesLocalAPIAndCompletesRequestedShutdown(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the daemon did not return after the shutdown request")
+	}
+}
+
+func writeDaemonStaticPage(t *testing.T, page string) {
+	t.Helper()
+	if err := os.Mkdir("htdocs", 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("htdocs/index.html", []byte(page), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertDaemonStaticPage(t *testing.T, client *http.Client, base, page string) {
+	t.Helper()
+	staticResponse, err := client.Get(base + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, readErr := io.ReadAll(staticResponse.Body)
+	staticResponse.Body.Close()
+	if readErr != nil || staticResponse.StatusCode != http.StatusOK || string(content) != page {
+		t.Fatalf("static page: status=%d, content=%q, error=%v", staticResponse.StatusCode, content, readErr)
 	}
 }
 
