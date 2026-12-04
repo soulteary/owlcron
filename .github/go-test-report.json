@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 784,
-    "passed": 758,
+    "total": 801,
+    "passed": 775,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 13322,
+    "covered_statements": 13373,
     "total_statements": 15918,
-    "percentage": 83.69,
+    "percentage": 84.01,
     "threshold": 0
   },
   "packages": [
@@ -37,9 +37,9 @@
     {
       "name": "cli",
       "status": "pass",
-      "tests": 20,
+      "tests": 22,
       "failed": 0,
-      "coverage": 84.41
+      "coverage": 84.79
     },
     {
       "name": "cmd/owlcron-migrate-check",
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 335,
+      "tests": 348,
       "failed": 0,
-      "coverage": 83.13
+      "coverage": 83.65
     },
     {
       "name": "migration",
@@ -86,9 +86,9 @@
     {
       "name": "storage",
       "status": "pass",
-      "tests": 210,
+      "tests": 212,
       "failed": 0,
-      "coverage": 83.43
+      "coverage": 83.69
     },
     {
       "name": "types",
