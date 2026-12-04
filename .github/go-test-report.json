@@ -1,24 +1,24 @@
 {
   "schema_version": "1.0",
   "tests": {
-    "total": 827,
-    "passed": 801,
+    "total": 840,
+    "passed": 814,
     "failed": 0,
     "skipped": 26
   },
   "coverage": {
-    "covered_statements": 13540,
+    "covered_statements": 13595,
     "total_statements": 15918,
-    "percentage": 85.06,
+    "percentage": 85.41,
     "threshold": 0
   },
   "packages": [
     {
       "name": ".",
       "status": "pass",
-      "tests": 43,
+      "tests": 45,
       "failed": 0,
-      "coverage": 82.7
+      "coverage": 84.39
     },
     {
       "name": "api",
@@ -58,9 +58,9 @@
     {
       "name": "engine",
       "status": "pass",
-      "tests": 355,
+      "tests": 366,
       "failed": 0,
-      "coverage": 84.63
+      "coverage": 85.3
     },
     {
       "name": "migration",
@@ -88,7 +88,7 @@
       "status": "pass",
       "tests": 221,
       "failed": 0,
-      "coverage": 84.4
+      "coverage": 84.42
     },
     {
       "name": "types",
