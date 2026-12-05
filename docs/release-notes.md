@@ -2,6 +2,12 @@
 
 English | [简体中文](zh-CN/release-notes.md)
 
+## v0.1.0-rc.1025
+
+This Linux amd64 candidate updates http-kit to v2.1.3 and redis-kit to v1.8.5. Since rc.1024, OwlCron has added split metadata and blob storage, immutable job logs, resumable offline migration and backup of split stores. The Redis backend can use Redis 8.4 native compare-and-set operations. Recovery fixes cover dispatch refusal, completion checkpoints and interrupted storage migrations.
+
+Before switching storage layouts, test an offline migration and restore a complete backup on a separate instance. Start with the [storage guide](https://github.com/soulteary/owlcron/blob/v0.1.0-rc.1025/docs/blob-storage.md). Cluster discovery, failover and remote dispatch remain experimental.
+
 ## v0.1.0-rc.1024
 
 This is the first release candidate for evaluating OwlCron as a single-node

@@ -2,6 +2,12 @@
 
 [English](../release-notes.md) | 简体中文
 
+## v0.1.0-rc.1025
+
+本 Linux amd64 候选版将 http-kit 更新至 v2.1.3，redis-kit 更新至 v1.8.5。与 rc.1024 相比，本版增加元数据与 Blob 分离存储、不可变作业日志、可恢复的离线迁移和分离存储备份。Redis 后端可使用 Redis 8.4 原生比较并设置操作。恢复修复涉及调度被拒、完成检查点和存储迁移中断。
+
+切换存储布局前，请在独立实例测试离线迁移和完整备份恢复。参见[存储指南](https://github.com/soulteary/owlcron/blob/v0.1.0-rc.1025/docs/zh-CN/blob-storage.md)。集群发现、故障转移和远程调度仍属实验功能。
+
 ## v0.1.0-rc.1024
 
 这是 OwlCron 首个候选版本，用于评估以单节点方式替换 Cronicle，保留熟悉的

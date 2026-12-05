@@ -19,7 +19,7 @@ runtime checks are added.
 
 ## First-release scope
 
-The current candidate is `v0.1.0-rc.1024`; see the bilingual
+The current candidate is `v0.1.0-rc.1025`; see the bilingual
 [release notes](release-notes.md). Preparing an archive does not publish a release.
 
 The first release targets a single node with familiar Cronicle pages and
@@ -120,7 +120,7 @@ reproducible byte-for-byte archives are not yet guaranteed.
 After committing the intended changes, build and verify the candidate locally:
 
 ```sh
-make release VERSION=v0.1.0-rc.1024
+make release VERSION=v0.1.0-rc.1025
 python3 tools/verify_release.py dist/*.tar.gz
 ```
 
@@ -134,7 +134,7 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 
 For the supported Linux amd64 package, manually dispatch **Release / Build and
 Package** against the reviewed branch or commit's branch, setting `version` to
-`v0.1.0-rc.1024`. Download the `linux-amd64-release` Actions artifact after all
+`v0.1.0-rc.1025`. Download the `linux-amd64-release` Actions artifact after all
 checks pass. A manual run has no release-write job and creates neither a tag nor
 a GitHub Release. Verify that the run's source commit matches `BUILD.json`; do
 not substitute a later branch head for the tested commit.
@@ -167,9 +167,10 @@ download the archive and adjacent checksum from the release page. Use the
 validator from current source without building the application:
 
 ```sh
-python3 tools/verify_release.py owlcron-v0.1.0-rc.1024-linux-amd64.tar.gz \
-  --expected-version v0.1.0-rc.1024 \
-  --expected-commit f64ecb8ce6c206fb4b838412ff84eff803bde95c --runtime-checks
+release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1025 --jq .sha)
+python3 tools/verify_release.py owlcron-v0.1.0-rc.1025-linux-amd64.tar.gz \
+  --expected-version v0.1.0-rc.1025 \
+  --expected-commit "$release_commit" --runtime-checks
 ```
 
 The expected source for this published candidate is fixed above; for another
