@@ -132,9 +132,10 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 使用当前源码中的验证器执行，不需要重新构建应用：
 
 ```sh
+release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1025 --jq .sha)
 python3 tools/verify_release.py owlcron-v0.1.0-rc.1025-linux-amd64.tar.gz \
   --expected-version v0.1.0-rc.1025 \
-  --expected-commit f64ecb8ce6c206fb4b838412ff84eff803bde95c --runtime-checks
+  --expected-commit "$release_commit" --runtime-checks
 ```
 
 上面的源码提交固定对应本候选版本；验证其他版本时，应解析对应标签的提交，不能

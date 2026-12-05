@@ -167,9 +167,10 @@ download the archive and adjacent checksum from the release page. Use the
 validator from current source without building the application:
 
 ```sh
+release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1025 --jq .sha)
 python3 tools/verify_release.py owlcron-v0.1.0-rc.1025-linux-amd64.tar.gz \
   --expected-version v0.1.0-rc.1025 \
-  --expected-commit f64ecb8ce6c206fb4b838412ff84eff803bde95c --runtime-checks
+  --expected-commit "$release_commit" --runtime-checks
 ```
 
 The expected source for this published candidate is fixed above; for another
