@@ -16,7 +16,7 @@ Python 3.9 或以上版本及 make。
 
 ## 首版范围
 
-当前候选版本为 `v0.1.0-rc.1024`，详见中英文[发行说明](release-notes.md)。
+当前候选版本为 `v0.1.0-rc.1025`，详见中英文[发行说明](release-notes.md)。
 准备压缩包不代表发布版本。
 
 首版面向单节点部署，保留熟悉的 Cronicle 页面和操作流程。运行一个独立的
@@ -95,7 +95,7 @@ API、持久化数据和配置仍可能变化；应备份并验证升级及回�
 提交计划包含的修改后，在本机构建并验证候选包：
 
 ```sh
-make release VERSION=v0.1.0-rc.1024
+make release VERSION=v0.1.0-rc.1025
 python3 tools/verify_release.py dist/*.tar.gz
 ```
 
@@ -107,7 +107,7 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 ```
 
 准备受支持的 Linux amd64 包时，对已审核的分支或目标提交所在分支手动运行
-**Release / Build and Package**，将 `version` 设置为 `v0.1.0-rc.1024`。
+**Release / Build and Package**，将 `version` 设置为 `v0.1.0-rc.1025`。
 所有检查通过后下载 `linux-amd64-release` Actions 产物。手动运行不会执行具有发行
 写权限的任务，不会创建标签或 GitHub Release。核对该次运行的源码提交与
 `BUILD.json` 一致，不要用分支后来移动到的提交替代已测试提交。
@@ -132,8 +132,8 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 使用当前源码中的验证器执行，不需要重新构建应用：
 
 ```sh
-python3 tools/verify_release.py owlcron-v0.1.0-rc.1024-linux-amd64.tar.gz \
-  --expected-version v0.1.0-rc.1024 \
+python3 tools/verify_release.py owlcron-v0.1.0-rc.1025-linux-amd64.tar.gz \
+  --expected-version v0.1.0-rc.1025 \
   --expected-commit f64ecb8ce6c206fb4b838412ff84eff803bde95c --runtime-checks
 ```
 
