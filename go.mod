@@ -7,7 +7,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/soulteary/http-kit/v2 v2.1.3
-	github.com/soulteary/otterio-sdk/v7 v7.3.4
+	github.com/soulteary/otterio-sdk/v7 v7.3.5
 	github.com/soulteary/redis-kit v1.8.5
 	go.uber.org/zap v1.28.0
 	golang.org/x/crypto v0.59.0
