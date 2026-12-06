@@ -8,7 +8,7 @@
     "test:account-mail": "bun account-mail.mjs"
   },
   "devDependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   },
   "packageManager": "bun@1.4.5"
 }
