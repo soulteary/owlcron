@@ -1,6 +1,6 @@
 module github.com/soulteary/owlcron
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/couchbase/gocb/v2 v2.13.0
