@@ -1,6 +1,6 @@
 module github.com/soulteary/owlcron
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/couchbase/gocb/v2 v2.13.0
@@ -10,8 +10,8 @@ require (
 	github.com/soulteary/otterio-sdk/v7 v7.3.4
 	github.com/soulteary/redis-kit v1.8.5
 	go.uber.org/zap v1.28.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.63.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
 )
 
