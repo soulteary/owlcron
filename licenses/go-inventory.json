@@ -60,8 +60,8 @@
   },
   {
     "module": "golang.org/x/crypto",
-    "version": "v0.59.0",
-    "notices": "licenses/go/golang.org__x__crypto@v0.59.0",
+    "version": "v0.60.0",
+    "notices": "licenses/go/golang.org__x__crypto@v0.60.0",
     "files": [
       "LICENSE",
       "PATENTS"
@@ -69,8 +69,8 @@
   },
   {
     "module": "golang.org/x/net",
-    "version": "v0.63.0",
-    "notices": "licenses/go/golang.org__x__net@v0.63.0",
+    "version": "v0.64.0",
+    "notices": "licenses/go/golang.org__x__net@v0.64.0",
     "files": [
       "LICENSE",
       "PATENTS"
