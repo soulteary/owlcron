@@ -6,7 +6,7 @@
       "name": "owlcron-frontend",
       "dependencies": {
         "async": "3.2.6",
-        "chart.js": "4.6.2",
+        "chart.js": "4.6.3",
         "chartjs-adapter-moment": "1.0.1",
         "font-awesome": "4.7.0",
         "jquery": "4.1.0",
@@ -15,7 +15,7 @@
         "moment": "2.31.0",
         "moment-timezone": "0.6.6",
         "pixl-class": "^1.0.3",
-        "pixl-tools": "2.0.8",
+        "pixl-tools": "2.0.11",
         "pixl-webapp": "^2.0.3",
         "socket.io-client": "4.8.4",
         "uglify-js": "3.19.3",
@@ -33,7 +33,7 @@
 
     "async": ["async@3.2.6", "", {}, "sha512-htCUDlxyyCLMgaM3xXg0C0LW2xqfuQ6p05pCEIsXuyQ+a1koYKTuBMzRNwmybfLgvJDMd0r1LTn4+E0Ti6C2AA=="],
 
-    "chart.js": ["chart.js@4.6.2", "", { "dependencies": { "@kurkle/color": "^0.6.6" } }, "sha512-xachB+pPHjp0syJi7llUBA1w3kMYl6NF3o7eVrvjnWCT+IB2zMaF2pX5UYDiwbbfsioFEIRnAjreNOMsGj5TIA=="],
+    "chart.js": ["chart.js@4.6.3", "", { "dependencies": { "@kurkle/color": "^0.6.6" } }, "sha512-KbF9XJ3USE/eqhh5yNJh5fNIu/yDtVabYaNk2SueG86wpmN4XPAp+EAiOsTMQWdvnhUEDfvqd3RJuM37cWEKXg=="],
 
     "chartjs-adapter-moment": ["chartjs-adapter-moment@1.0.1", "", { "peerDependencies": { "chart.js": ">=3.0.0", "moment": "^2.10.2" } }, "sha512-Uz+nTX/GxocuqXpGylxK19YG4R3OSVf8326D+HwSTsNw1LgzyIGRo+Qujwro1wy6X+soNSnfj5t2vZ+r6EaDmA=="],
 
@@ -63,7 +63,7 @@
 
     "pixl-class": ["pixl-class@1.0.3", "https://registry.npmmirror.com/pixl-class/-/pixl-class-1.0.3.tgz", {}, "sha512-YS3MS4IuBNvy1gAuMJtQiZPMdmRjK2EwqomJNUG3PJtCz5bbG5MWgY7xV780jx/2oIj/IHNYGyZmfqQRs0KTZw=="],
 
-    "pixl-tools": ["pixl-tools@2.0.8", "", { "dependencies": { "async": "2.6.4", "errno": "0.1.7", "secure-json-parse": "4.1.1" } }, "sha512-aT8Y1KyDnDbF0M4QeciCiGGAY3iXEoqxHu6Qrj8b4Icd3JIP3Ux7sHQWRd8zvzXxqVnfwDayDkVlcCbRDOKlqA=="],
+    "pixl-tools": ["pixl-tools@2.0.11", "", { "dependencies": { "async": "2.6.4", "errno": "0.1.7", "secure-json-parse": "4.1.1" } }, "sha512-asb0rR+fEW1D05/MFUq7SiSnNFW6KnRUiBBZb36zsVXNGcEPp89LUdaCN0lmk6g/zK51t9p6EcRSCJYAvUOJUg=="],
 
     "pixl-webapp": ["pixl-webapp@2.0.3", "https://registry.npmmirror.com/pixl-webapp/-/pixl-webapp-2.0.3.tgz", {}, "sha512-b+4HHU//Cfz+fBIUQVFD+xtL74NIdy7XXLXLFSU+CYunrSQjR1qXZATJrGF4lYZPULcoVzGGJPr1cR948ALOyA=="],
 
