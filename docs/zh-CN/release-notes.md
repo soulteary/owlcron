@@ -2,6 +2,14 @@
 
 [English](../release-notes.md) | 简体中文
 
+## v0.1.0-rc.1026
+
+本次 Linux amd64 候选版将 http-kit 更新至 v2.1.5、redis-kit 更新至 v1.8.8、otterio-sdk 更新至 v7.3.6。主程序和 Echo Plugin 均使用 Go 1.27.5，构建和测试工具改用 Bun 1.5.0，并更新 Go 质量报告工具。
+
+升级前请在独立实例验证升级和备份恢复流程。集群发现、故障转移和远程调度仍属实验功能。
+
+[完整变更](https://github.com/soulteary/owlcron/compare/v0.1.0-rc.1025...v0.1.0-rc.1026)
+
 ## v0.1.0-rc.1025
 
 本 Linux amd64 候选版将 http-kit 更新至 v2.1.3，redis-kit 更新至 v1.8.5。与 rc.1024 相比，本版增加元数据与 Blob 分离存储、不可变作业日志、可恢复的离线迁移和分离存储备份。Redis 后端可使用 Redis 8.4 原生比较并设置操作。恢复修复涉及调度被拒、完成检查点和存储迁移中断。

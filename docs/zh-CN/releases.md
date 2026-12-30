@@ -5,7 +5,7 @@
 ## 支持的工具链和平台
 
 项目支持且 CI 验证的构建系列为 Go 1.27。使用 Go 1.27.5 或该系列更新的安全
-补丁版本。`go.mod` 中的 `go 1.27.5` 是本模块要求的最低版本。Go 1.25 和 1.26 不属于受支持矩阵。前端和发行构建使用 Bun 1.4.2、
+补丁版本。`go.mod` 中的 `go 1.27.5` 是本模块要求的最低版本。Go 1.25 和 1.26 不属于受支持矩阵。前端和发行构建使用 Bun 1.5.0、
 Python 3.9 或以上版本及 make。
 
 发行工作流在原生运行器上构建并运行 Linux amd64 二进制。打包脚本也能验证
@@ -15,7 +15,7 @@ Python 3.9 或以上版本及 make。
 
 ## 首版范围
 
-当前候选版本为 `v0.1.0-rc.1025`，详见中英文[发行说明](release-notes.md)。
+当前候选版本为 `v0.1.0-rc.1026`，详见中英文[发行说明](release-notes.md)。
 准备压缩包不代表发布版本。
 
 首版面向单节点部署，保留熟悉的 Cronicle 页面和操作流程。运行一个独立的
@@ -94,7 +94,7 @@ API、持久化数据和配置仍可能变化；应备份并验证升级及回�
 提交计划包含的修改后，在本机构建并验证候选包：
 
 ```sh
-make release VERSION=v0.1.0-rc.1025
+make release VERSION=v0.1.0-rc.1026
 python3 tools/verify_release.py dist/*.tar.gz
 ```
 
@@ -106,7 +106,7 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 ```
 
 准备受支持的 Linux amd64 包时，对已审核的分支或目标提交所在分支手动运行
-**Release / Build and Package**，将 `version` 设置为 `v0.1.0-rc.1025`。
+**Release / Build and Package**，将 `version` 设置为 `v0.1.0-rc.1026`。
 所有检查通过后下载 `linux-amd64-release` Actions 产物。手动运行不会执行具有发行
 写权限的任务，不会创建标签或 GitHub Release。核对该次运行的源码提交与
 `BUILD.json` 一致，不要用分支后来移动到的提交替代已测试提交。
@@ -131,9 +131,9 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 使用当前源码中的验证器执行，不需要重新构建应用：
 
 ```sh
-release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1025 --jq .sha)
-python3 tools/verify_release.py owlcron-v0.1.0-rc.1025-linux-amd64.tar.gz \
-  --expected-version v0.1.0-rc.1025 \
+release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1026 --jq .sha)
+python3 tools/verify_release.py owlcron-v0.1.0-rc.1026-linux-amd64.tar.gz \
+  --expected-version v0.1.0-rc.1026 \
   --expected-commit "$release_commit" --runtime-checks
 ```
 

@@ -22,7 +22,7 @@ sudo apt-get install --no-install-recommends ca-certificates tzdata procps
 
 源码构建需要 Go、Bun、Python 和 make；版本及平台支持范围以[版本和发行](releases.md#支持的工具链和平台)为准。
 
-使用 `curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.2"` 安装固定版本的 Bun，再执行 `bun --version` 核实。前端和浏览器测试分别提交 `bun.lock`，安装时始终使用 `--frozen-lockfile` 保持可复现。`bunfig.toml` 保留静态资源路径和许可证校验所需的 hoisted 布局。这些构建和测试命令不需要 Node.js 或 npm。
+使用 `curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"` 安装固定版本的 Bun，再执行 `bun --version` 核实。前端和浏览器测试分别提交 `bun.lock`，安装时始终使用 `--frozen-lockfile` 保持可复现。`bunfig.toml` 保留静态资源路径和许可证校验所需的 hoisted 布局。这些构建和测试命令不需要 Node.js 或 npm。
 
 ```sh
 git clone https://github.com/soulteary/owlcron.git

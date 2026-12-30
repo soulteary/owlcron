@@ -22,7 +22,7 @@ not read an existing service configuration or target a deployed instance.
 Both run in the selected headless browser and fail on uncaught browser JavaScript errors. CI runs Chromium, Firefox and WebKit in parallel.
 The account runner also checks its forms at a 375px viewport. It sends no external email; public registration stays disabled.
 
-From the repository root, using Bun 1.4.2 and the documented Go toolchain:
+From the repository root, using Bun 1.5.0 and the documented Go toolchain:
 
 ```sh
 bun install --cwd htdocs-deps --frozen-lockfile

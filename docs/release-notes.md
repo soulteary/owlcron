@@ -2,6 +2,14 @@
 
 English | [简体中文](zh-CN/release-notes.md)
 
+## v0.1.0-rc.1026
+
+This Linux amd64 candidate upgrades http-kit to v2.1.5, redis-kit to v1.8.8 and otterio-sdk to v7.3.6. The main program and Echo Plugin both use Go 1.27.5. The build and test tools now use Bun 1.5.0 and the updated Go report actions.
+
+Test upgrades and backup restoration on a separate instance before changing production data. Cluster discovery, failover and remote dispatch remain experimental.
+
+[Full changes](https://github.com/soulteary/owlcron/compare/v0.1.0-rc.1025...v0.1.0-rc.1026)
+
 ## v0.1.0-rc.1025
 
 This Linux amd64 candidate updates http-kit to v2.1.3 and redis-kit to v1.8.5. Since rc.1024, OwlCron has added split metadata and blob storage, immutable job logs, resumable offline migration and backup of split stores. The Redis backend can use Redis 8.4 native compare-and-set operations. Recovery fixes cover dispatch refusal, completion checkpoints and interrupted storage migrations.

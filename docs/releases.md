@@ -7,7 +7,7 @@ English | [简体中文](zh-CN/releases.md)
 Go 1.27 is the supported and CI-tested build series. Use Go 1.27.5 or a newer
 security patch in that series. The `go 1.27.5` directive in `go.mod` sets the module minimum. Go 1.25 and 1.26 are not in
 the supported matrix.
-Frontend/release builds use Bun 1.4.2, Python 3.9 or later, and make.
+Frontend/release builds use Bun 1.5.0, Python 3.9 or later, and make.
 
 The release workflow builds and executes Linux amd64 binaries on its native
 runner. The packaging script can also validate a native developer build (such
@@ -18,7 +18,7 @@ runtime checks are added.
 
 ## First-release scope
 
-The current candidate is `v0.1.0-rc.1025`; see the bilingual
+The current candidate is `v0.1.0-rc.1026`; see the bilingual
 [release notes](release-notes.md). Preparing an archive does not publish a release.
 
 The first release targets a single node with familiar Cronicle pages and
@@ -119,7 +119,7 @@ reproducible byte-for-byte archives are not yet guaranteed.
 After committing the intended changes, build and verify the candidate locally:
 
 ```sh
-make release VERSION=v0.1.0-rc.1025
+make release VERSION=v0.1.0-rc.1026
 python3 tools/verify_release.py dist/*.tar.gz
 ```
 
@@ -133,7 +133,7 @@ python3 tools/verify_release.py dist/*.tar.gz --deployment-checker ./owlcron-mig
 
 For the supported Linux amd64 package, manually dispatch **Release / Build and
 Package** against the reviewed branch or commit's branch, setting `version` to
-`v0.1.0-rc.1025`. Download the `linux-amd64-release` Actions artifact after all
+`v0.1.0-rc.1026`. Download the `linux-amd64-release` Actions artifact after all
 checks pass. A manual run has no release-write job and creates neither a tag nor
 a GitHub Release. Verify that the run's source commit matches `BUILD.json`; do
 not substitute a later branch head for the tested commit.
@@ -166,9 +166,9 @@ download the archive and adjacent checksum from the release page. Use the
 validator from current source without building the application:
 
 ```sh
-release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1025 --jq .sha)
-python3 tools/verify_release.py owlcron-v0.1.0-rc.1025-linux-amd64.tar.gz \
-  --expected-version v0.1.0-rc.1025 \
+release_commit=$(gh api repos/soulteary/owlcron/commits/v0.1.0-rc.1026 --jq .sha)
+python3 tools/verify_release.py owlcron-v0.1.0-rc.1026-linux-amd64.tar.gz \
+  --expected-version v0.1.0-rc.1026 \
   --expected-commit "$release_commit" --runtime-checks
 ```
 

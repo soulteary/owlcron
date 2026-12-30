@@ -28,7 +28,7 @@ The project is experimental. Review the [known limitations](docs/limitations.md)
 
 ## Quick start
 
-Install Go, Bun 1.4.2, Python 3, and make. The module requires Go 1.27.5 or later; see the [deployment requirements](docs/deployment.md) before choosing another toolchain.
+Install Go, Bun 1.5.0, Python 3, and make. The module requires Go 1.27.5 or later; see the [deployment requirements](docs/deployment.md) before choosing another toolchain.
 
 ```sh
 git clone https://github.com/soulteary/owlcron.git
@@ -61,7 +61,7 @@ they can receive password-reset links. See [account email and password recovery]
 
 ## Documentation
 
-- [Candidate release notes](docs/release-notes.md): scope, validation and known boundaries for `v0.1.0-rc.1025`.
+- [Candidate release notes](docs/release-notes.md): scope, validation and known boundaries for `v0.1.0-rc.1026`.
 - [Documentation index](docs/README.md): guides for deployment, running jobs, operations, and development.
 - [Cronicle migration preflight](docs/migration.md) and [compatibility](docs/compatibility.md): check data and behavior differences before migration.
 - [Contributing](CONTRIBUTING.md) and [testing](docs/testing.md): development workflow, check commands, and quality reports.

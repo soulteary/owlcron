@@ -28,7 +28,7 @@ OwlCron 支持通过 Web 界面配置定时任务、按需运行任务、执行�
 
 ## 快速开始
 
-需要 Go、Bun 1.4.2、Python 3 和 make。模块最低要求 Go 1.27.5；使用其他工具链前请阅读[部署要求](docs/zh-CN/deployment.md)。
+需要 Go、Bun 1.5.0、Python 3 和 make。模块最低要求 Go 1.27.5；使用其他工具链前请阅读[部署要求](docs/zh-CN/deployment.md)。
 
 ```sh
 git clone https://github.com/soulteary/owlcron.git
@@ -60,7 +60,7 @@ HTTP 服务默认监听所有网卡，`base_app_url` 不限制监听地址。对
 
 ## 文档
 
-- [候选版本发行说明](docs/zh-CN/release-notes.md)：`v0.1.0-rc.1025` 的范围、验证和已知边界。
+- [候选版本发行说明](docs/zh-CN/release-notes.md)：`v0.1.0-rc.1026` 的范围、验证和已知边界。
 - [文档索引](docs/zh-CN/README.md)：按部署、运行任务、运维和开发查找完整指南。
 - [Cronicle 迁移预检](docs/zh-CN/migration.md)与[兼容性](docs/zh-CN/compatibility.md)：迁移前检查数据及行为差异。
 - [贡献指南](CONTRIBUTING.zh-CN.md)与[测试指南](docs/zh-CN/testing.md)：开发流程、检查命令和质量报告。

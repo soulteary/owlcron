@@ -23,7 +23,7 @@ files and utilities. Custom plugins need their own interpreters as well.
 
 Source builds require Go, Bun, Python, and make; see [versions and releases](releases.md#supported-toolchain-and-platforms) for supported versions and platforms.
 
-Install the pinned Bun toolchain with `curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.2"`, then verify `bun --version`. Frontend and browser dependencies use separate committed `bun.lock` files; always use `--frozen-lockfile` for reproducible installation. `bunfig.toml` keeps the hoisted layout required by static asset paths and license validation. Node.js and npm are not required for these build and test commands.
+Install the pinned Bun toolchain with `curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"`, then verify `bun --version`. Frontend and browser dependencies use separate committed `bun.lock` files; always use `--frozen-lockfile` for reproducible installation. `bunfig.toml` keeps the hoisted layout required by static asset paths and license validation. Node.js and npm are not required for these build and test commands.
 
 ```sh
 git clone https://github.com/soulteary/owlcron.git
